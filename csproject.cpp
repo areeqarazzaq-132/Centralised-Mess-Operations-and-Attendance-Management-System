@@ -132,6 +132,34 @@ void stdash(){
         }while(choice != 5);
 }
 //7:- attendance page code used in stdash
+
+//11:- checkin code used in attendance page
+void checkin(){
+    //string todaydate = timenow();
+    ofstream file("attendence.txt", ios::app);
+    if(!file){
+        cout<<"file opening failed!\n";
+        return;
+    }
+    string now = timenow();
+    file<<usernames[loginindex]<<"|"<<now<<"| checked in \n";
+    file.close();
+    cout<<"you checked in successfully on "<<now;
+}
+
+//12:- checkout code used in attendance page
+void checkout(){
+    ofstream file("attendence.txt", ios::app);
+    if(!file){
+        cout<<"file opening failed!\n";
+        return;
+    }
+    string now = timenow();
+    file<<usernames[loginindex]<<"|"<<now<<"| checked out \n";
+    file.close();
+    cout<<"you checked out on "<<now;
+}
+
 void attendencepage(){
     int choise;
     string lastdate;
@@ -243,6 +271,126 @@ void logIn() {
 }
 }
 
+//15:-
+void viewpendingstudents(){
+cout<<"\n--- PENDING STUDENTS ---\n";
+  bool anypending = false;
+  for(int i = 0 ; i<count ; i++){
+        if(status[i]=="P") {
+           cout<<"user name : "<<usernames[i]<<endl;
+           anypending = true;
+        }
+  }
+  if(!anypending) {
+      cout<<"no pending students\n";
+      return;
+  }
+  cout<<"1. accept all pending students\n";
+  cout<<"2. reject all pending students\n";
+  cout<<"3. accept or reject one by one\n";
+  cout<<"Enter your choice: ";
+  int choise = readnum(1, 3);
+  switch(choise){
+      case 1:{
+          for(int i = 0 ; i<count ; i++){
+              if(status[i]=="P") status[i]="A";
+          }
+          cout<<"all pending students approved!\n";
+          saveusers();
+          break;
+      }
+      case 2:{
+        bool anypending = false;
+          for(int i = 0 ; i<count ; i++){
+
+              if(status[i]=="P"){
+                anypending = true;
+                 status[i]="R";
+                }
+          }
+          if(!anypending) {
+              cout<<"no pending students\n";
+              return;
+          }
+          cout<<"all pending students rejected!\n";
+          saveusers();
+          break;
+      }
+      case 3:{
+        //  acceptorrejectonebystudent();
+          break;
+      }
+      default: cout<<"invalid choise\n";
+  }
+}
+//16:-
+void usersList() {
+    cout << "\n--- USERS LIST ---\n";
+
+    if (count == 0) {
+        cout << "No users registered yet.\n";
+        return;
+    }
+
+    for (int i = 0; i < count; i++) {
+        cout << i + 1 << ". " << usernames[i] << endl;
+    }
+}
+//14:- admin login code
+void admindashboard(){
+    int choice;
+    do{
+        cout << "\n===== ADMIN DASHBOARD =====\n";
+        cout << "1. View Pending Students\n";
+        cout << "2. Users List\n";
+        cout << "3. Manage Menu\n";
+        cout << "4. Exit\n";
+        cout << "Enter your choice: ";
+        choice = readnum(1, 4);
+
+        switch(choice){
+            case 1:
+                viewpendingstudents();
+                break;
+            case 2:
+                usersList();
+                break;
+            case 3:
+               // adminmenupage();
+                break;
+            default:
+                cout<<"invalid choice\n";
+        }
+    }while(choice != 4);
+}
+
+string adminname= "admin";
+string adminid = "1";
+//13:- admin login code
+void adminlogin(){
+      string name, id;
+
+    cout << "\n--- LOG IN ---\n";
+    cout << "admin name: ";
+    cin >> name;
+    cout << "id: ";
+    cin >>id;
+
+    bool found = false;
+    
+   
+        if ((adminname== name) &&( id== adminid)) {
+            found = true;
+        }
+    
+    if(found)
+    {cout<<"login successfully";
+        admindashboard();
+    
+    }
+    else cout<<"login failed";
+}
+
 int main(){
     timenow();
     int choice;
@@ -258,11 +406,11 @@ int main(){
         switch (choice) {
             case 1:
                 cout << "Sign Up selected\n";
-                //signup();
+                signup();
                 break;
             case 2:
                 cout << "Log In selected\n";
-               // logIn();
+                logIn();
                 break;
          
             case 3:
