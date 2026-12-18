@@ -158,7 +158,6 @@ void stdash()
         }
     } while (choice != 5);
 }
-// 7:- attendance page code used in stdash
 
 // 11:- checkin code used in attendance page
 void checkin()
@@ -191,6 +190,7 @@ void checkout()
     cout << "you checked out on " << now;
 }
 
+// 7:- attendance page code used in stdash
 void attendencepage()
 {
     int choise;
@@ -389,6 +389,31 @@ void viewpendingstudents()
         cout << "invalid choise\n";
     }
 }
+
+// ================= WEEKLY MENU =================
+string menuitem[7][3];  // [day][meal] food name
+double menuprice[7][3]; // [day][meal] price
+
+string mealnames[3] = {"Breakfast", "Lunch", "Dinner"};
+
+// menu.txt has one line for every meal  ->  item|price
+void loadmenu()
+{
+    ifstream file("menu.txt");
+    for (int d = 0; d < 7; d++)
+    {
+        for (int m = 0; m < 3; m++)
+        {
+            if (!getline(file, menuitem[d][m], '|') || !(file >> menuprice[d][m]))
+            {
+                menuitem[d][m] = "not set";
+                menuprice[d][m] = 0;
+            }
+            file.ignore(1000, '\n');
+        }
+    }
+}
+
 // 16:-
 void usersList()
 {
