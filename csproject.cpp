@@ -10,6 +10,11 @@ string usernames[100]; // no garbage value
 string passwords[100];
 string status[100];
 int loginindex = -1; // it can hold any negative value to indicate that no user is logged in
+string timenow();
+bool getlastattendence(string &lastdate, string &lastaction);
+void attendencepage();
+void calculatebill();
+void viewmenu(int day);
 
 // 1:- function to read a number from user input within a specified range
 int readnum(int low, int high)
@@ -137,7 +142,7 @@ void stdash()
         {
         case 1:
         {
-            cout << "username: " << usernames[loginindex];
+            cout << "username: " << usernames[loginindex]<<endl;
             break;
         }
         case 3:
@@ -147,7 +152,7 @@ void stdash()
         }
         case 4:
         {
-            // calculatebill();
+            calculatebill();
             break;
         }
         case 2:
@@ -172,7 +177,7 @@ void checkin()
     string now = timenow();
     file << usernames[loginindex] << "|" << now << "| checked in \n";
     file.close();
-    cout << "you checked in successfully on " << now;
+    cout << "you checked in successfully on " << now<<endl;
 }
 
 // 12:- checkout code used in attendance page
@@ -187,7 +192,7 @@ void checkout()
     string now = timenow();
     file << usernames[loginindex] << "|" << now << "| checked out \n";
     file.close();
-    cout << "you checked out on " << now;
+    cout << "you checked out on " << now<<endl;
 }
 
 // 7:- attendance page code used in stdash
@@ -198,9 +203,9 @@ void attendencepage()
     string lastaction;
     do
     {
-        cout << "todays date: " << timenow();
-        bool found = getlastattendence(lastdate, lastaction);
-        cout << found << endl;
+        cout << "todays date: " << timenow() << "\n";
+        getlastattendence(lastdate, lastaction);
+        
         cout << "date: " << lastdate << " " << "actoin: " << lastaction << "\n";
 
         if (lastaction == " checked in ")
@@ -212,7 +217,7 @@ void attendencepage()
             switch (choise)
             {
             case 1:
-                // checkout();
+                checkout();
                 break;
             case 2:
                 cout << "exit\n";
@@ -230,7 +235,7 @@ void attendencepage()
             switch (choise)
             {
             case 1:
-                // checkin();
+                checkin();
                 break;
             case 2:
                 cout << "exit\n";
@@ -323,6 +328,34 @@ void logIn()
     }
 }
 
+void acceptorrejectonebystudent(){
+    bool anypending = false;
+    for(int i = 0 ; i<count ; i++){
+        if(status[i]=="P") {
+            anypending = true;
+            cout<<"user name : "<<usernames[i]<<endl;
+            cout<<"1. accept\n";
+            cout<<"2. reject\n";
+            cout<<"Enter your choice: ";
+            int choise = readnum(1, 2);
+            switch(choise){
+                case 1:
+                    status[i]="A";
+                    cout<<usernames[i]<<" approved!\n";
+                    break;
+                case 2:
+                    status[i]="R";
+                    cout<<usernames[i]<<" rejected!\n";
+                    break;
+                default:
+                    cout<<"invalid choise\n";
+            }
+        }
+    }
+    if(!anypending) cout<<"no pending students\n";
+    saveusers();
+}
+
 // 15:-
 void viewpendingstudents()
 {
@@ -382,12 +415,209 @@ void viewpendingstudents()
     }
     case 3:
     {
-        //  acceptorrejectonebystudent();
+        acceptorrejectonebystudent();
         break;
     }
     default:
         cout << "invalid choise\n";
     }
+}
+
+// ================= BILL =================
+const string monthnames[12] = {"January","February","March","April","May","June",
+    "July","August","September","October","November","December"};
+
+// reads one line of attendence.txt  ->  username|Thu Nov 26 05:54:00 2026| checked in
+bool readrecord(string line, string &username, int &day, int &month, int &year){
+    size_t p1 = line.find('|');
+    size_t p2 = line.find('|', p1 + 1);
+    if(p1 == string::npos || p2 == string::npos) return false;
+
+    username = line.substr(0, p1);
+
+    string weekday, mon, clocktime;
+    istringstream date(line.substr(p1 + 1, p2 - p1 - 1));
+    if(!(date >> weekday >> mon >> day >> clocktime >> year)) return false;
+
+    for(char &c : mon) c = tolower(c);   // jan, JAN and Jan all become Jan
+    mon[0] = toupper(mon[0]);
+
+    for(month = 0; month < 12; month++){
+        if(monthnames[month].substr(0, 3) == mon) return true;
+    }
+    return false;
+}
+
+int daysinmonth(int month, int year){
+    int days[12] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    if(month == 1 && ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)) return 29;
+    return days[month];
+}
+
+// 0 = Monday ... 6 = Sunday, same order as the menu
+int weekdayof(int day, int month, int year){
+    tm t = {};
+    t.tm_mday = day;
+    t.tm_mon = month;
+    t.tm_year = year - 1900;
+    t.tm_hour = 12;
+    mktime(&t);                  // fills in the day of the week
+    return (t.tm_wday + 6) % 7;
+}
+
+int datekey(int day, int month, int year){
+    return year * 10000 + (month + 1) * 100 + day;
+}
+
+int todaykey(){
+    time_t now = time(0);
+    tm t = *localtime(&now);
+    return datekey(t.tm_mday, t.tm_mon, t.tm_year + 1900);
+}
+
+// marks the days of this month from first to last (never after today)
+void markstay(bool *present, int month, int year, int first, int last){
+    for(int day = 1; day <= daysinmonth(month, year); day++){
+        int key = datekey(day, month, year);
+        if(key >= first && key <= last && key <= todaykey()) present[day] = true;
+    }
+}
+
+void markattendance(bool *present, int month, int year){
+    ifstream file("attendence.txt");
+    string line, username;
+    int d, m, y;
+    int start = 0;               // date of the open check in, 0 = not checked in
+
+    while(getline(file, line)){
+        if(!readrecord(line, username, d, m, y) || username != usernames[loginindex]) continue;
+
+        string action = line.substr(line.rfind('|') + 1);
+        for(char &c : action) c = tolower(c);
+
+        if(action.find("out") != string::npos){
+            if(start != 0) markstay(present, month, year, start, datekey(d, m, y));
+            start = 0;
+        }else if(action.find("in") != string::npos){
+            if(start != 0) markstay(present, month, year, start, start);  // no check out: only that day
+            start = datekey(d, m, y);
+        }
+    }
+    if(start != 0) markstay(present, month, year, start, todaykey());  // still checked in
+}
+
+// price of one meal as it was on a particular date
+double getprice(int date, int day, int meal){
+    ifstream file("pricehistory.txt");
+    int start, d, m;
+    double price, result = 0, oldest = 0;
+    int resultstart = -1, oldeststart = -1;
+
+    while(file >> start >> d >> m >> price){
+        if(d != day || m != meal) continue;
+        if(start <= date && start >= resultstart){   // newest price on or before that date
+            result = price;
+            resultstart = start;
+        }
+        if(oldeststart == -1 || start <= oldeststart){
+            oldest = price;
+            oldeststart = start;
+        }
+    }
+    if(resultstart == -1) return oldest;   // day is older than the menu: use first price
+    return result;
+}
+
+// recursion: adds breakfast + lunch + dinner
+double daytotal(int date, int weekday, int meal){
+    if(meal == 3) return 0;      // base case
+    return getprice(date, weekday, meal) + daytotal(date, weekday, meal + 1);
+}
+
+string daynames[7] = {"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"};
+void printbill(int month, int year){
+    bool present[32] = {false};
+    markattendance(present, month, year);
+
+    int days = 0;
+    double total = 0;
+    cout << monthnames[month] << " " << year << "\n";
+
+    for(int day = 1; day <= daysinmonth(month, year); day++){
+        if(!present[day]) continue;
+        int weekday = weekdayof(day, month, year);
+        double amount = daytotal(datekey(day, month, year), weekday, 0);
+        cout << "  " << day << " " << daynames[weekday] << " : Rs." << amount << "\n";
+        days++;
+        total += amount;
+    }
+    cout << "days attended: " << days << "\n";
+    cout << "total bill   : Rs." << total << "\n";
+}
+
+// bill of the running month, from the 1st up to today
+void currentbill(){
+    time_t now = time(0);
+    tm today = *localtime(&now);
+
+    cout << "\n--- CURRENT BILL (in progress) ---\n";
+    cout << "period: 1 to " << today.tm_mday << " " << monthnames[today.tm_mon] << "\n";
+    printbill(today.tm_mon, today.tm_year + 1900);
+}
+
+// every finished month, starting from the student's first check in
+void pastbills(){
+    time_t now = time(0);
+    tm today = *localtime(&now);
+    // each month gets one number, so we can loop across years (Dec -> Jan)
+    int currentmonth = (today.tm_year + 1900) * 12 + today.tm_mon;
+    int firstmonth = currentmonth;
+
+    ifstream file("attendence.txt");
+    string line, username;
+    int d, m, y;
+    while(getline(file, line)){
+        if(readrecord(line, username, d, m, y) && username == usernames[loginindex]
+           && y * 12 + m < firstmonth){
+            firstmonth = y * 12 + m;
+        }
+    }
+    file.close();
+
+    cout << "\n--- PAST BILLS ---\n";
+    if(firstmonth == currentmonth){
+        cout << "no past bills yet\n";
+        return;
+    }
+    // newest month first
+    for(int i = currentmonth - 1; i >= firstmonth; i--){
+        cout << "\n";
+        printbill(i % 12, i / 12);
+    }
+}
+
+void calculatebill(){
+    int choice;
+    do{
+        cout << "\n===== BILL PAGE =====\n";
+        cout << "1. current bill\n";
+        cout << "2. past bills\n";
+        cout << "3. back\n";
+        cout << "Enter your choice: ";
+        choice = readnum(1, 3);
+        switch(choice){
+            case 1:
+                currentbill();
+                break;
+            case 2:
+                pastbills();
+                break;
+            case 3:
+                break;
+            default:
+                cout << "invalid choice\n";
+        }
+    }while(choice != 3);
 }
 
 // ================= WEEKLY MENU =================
@@ -458,7 +688,7 @@ void savemenu()
             file << menuitem[d][m] << "|" << menuprice[d][m] << endl;
         }
     }
-    // recordprices(todaykey());
+    recordprices(todaykey());
 }
 // recursion: prints the 3 meals of one day using pointers
 void showmeals(string *item, double *price, int m)
@@ -602,6 +832,8 @@ void admindashboard()
         case 3:
             adminmenupage();
             break;
+        case 4:
+            break;
         default:
             cout << "invalid choice\n";
         }
@@ -682,7 +914,7 @@ int main()
 
         case 3:
             cout << "admin login \n";
-            // adminlogin();
+            adminlogin();
             break;
         case 4:
             exit(0);
