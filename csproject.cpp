@@ -152,7 +152,7 @@ void stdash()
         }
         case 2:
         {
-            // viewmenu(0);
+            viewmenu(0);
             break;
         }
         }
@@ -414,6 +414,153 @@ void loadmenu()
     }
 }
 
+// ================= PRICE HISTORY =================
+// one number for each date, e.g. 26 Nov 2026 -> 20261126
+
+// pricehistory.txt  ->  startdate day meal price
+void recordprices(int startdate)
+{
+    ofstream file("pricehistory.txt", ios::app);
+    if (!file)
+    {
+        cout << "file opening failed!\n";
+        return;
+    }
+    for (int d = 0; d < 7; d++)
+    {
+        for (int m = 0; m < 3; m++)
+        {
+            if (menuitem[d][m] != "not set")
+                file << startdate << " " << d << " " << m << " " << menuprice[d][m] << endl;
+        }
+    }
+}
+
+// first run only: the menu you already have counts for all earlier days
+void starthistory()
+{
+    ifstream file("pricehistory.txt");
+    if (!file)
+        recordprices(0);
+}
+void savemenu()
+{
+    ofstream file("menu.txt");
+    if (!file)
+    {
+        cout << "file opening failed!\n";
+        return;
+    }
+    for (int d = 0; d < 7; d++)
+    {
+        for (int m = 0; m < 3; m++)
+        {
+            file << menuitem[d][m] << "|" << menuprice[d][m] << endl;
+        }
+    }
+    // recordprices(todaykey());
+}
+// recursion: prints the 3 meals of one day using pointers
+void showmeals(string *item, double *price, int m)
+{
+    if (m == 3)
+        return; // base case
+    cout << "  " << mealnames[m] << ": " << *(item + m) << "  -  Rs." << *(price + m) << "\n";
+    showmeals(item, price, m + 1);
+}
+// recursion: prints all 7 days (view only)
+void viewmenu(int day)
+{
+    if (day == 7)
+        return; // base case
+    cout << "\n"
+         << daynames[day] << "\n";
+    showmeals(menuitem[day], menuprice[day], 0);
+    viewmenu(day + 1);
+}
+bool haspipe(const string &text, int i = 0)
+{
+    if (i == (int)text.length())
+        return false;
+    if (text[i] == '|')
+        return true;
+    return haspipe(text, i + 1);
+}
+// pointers: changes the real values in the arrays
+void editmeal(string *item, double *price)
+{
+    while (true)
+    {
+        cout << "food name: ";
+        getline(cin >> ws, *item); // allows spaces
+        if (!haspipe(*item))
+            break; // valid, leave the loop
+        cout << "'|' is not allowed.\n";
+    }
+
+    cout << "price: ";
+    while (!(cin >> *price) || *price < 0)
+    {
+        if (cin.eof())
+            exit(0);
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "enter a valid price: ";
+    }
+}
+void changeonemeal()
+{
+    for (int d = 0; d < 7; d++)
+        cout << d + 1 << ". " << daynames[d] << "\n";
+    cout << "choose day: ";
+    int d = readnum(1, 7) - 1;
+
+    for (int m = 0; m < 3; m++)
+        cout << m + 1 << ". " << mealnames[m] << "\n";
+    cout << "choose meal: ";
+    int m = readnum(1, 3) - 1;
+
+    editmeal(&menuitem[d][m], &menuprice[d][m]);
+    savemenu();
+    cout << "menu updated!\n";
+}
+
+void newweekmenu()
+{
+    for (int d = 0; d < 7; d++)
+    {
+        for (int m = 0; m < 3; m++)
+        {
+            cout << "\n"
+                 << daynames[d] << " - " << mealnames[m] << "\n";
+            editmeal(&menuitem[d][m], &menuprice[d][m]);
+        }
+    }
+    savemenu();
+    cout << "weekly menu saved!\n";
+}
+
+// admin: view and change
+void adminmenupage()
+{
+    int choice;
+    do
+    {
+        cout << "\n===== MANAGE MENU =====\n";
+        cout << "1. view weekly menu\n";
+        cout << "2. change one meal\n";
+        cout << "3. enter menu for the whole week\n";
+        cout << "4. back\n";
+        cout << "Enter your choice: ";
+        choice = readnum(1, 4);
+        if (choice == 1)
+            viewmenu(0);
+        else if (choice == 2)
+            changeonemeal();
+        else if (choice == 3)
+            newweekmenu();
+    } while (choice != 4);
+}
 // 16:-
 void usersList()
 {
@@ -453,7 +600,7 @@ void admindashboard()
             usersList();
             break;
         case 3:
-            // adminmenupage();
+            adminmenupage();
             break;
         default:
             cout << "invalid choice\n";
@@ -489,10 +636,28 @@ void adminlogin()
     else
         cout << "login failed";
 }
+void loadusers()
+{
+    ifstream file("users.txt");
+    if (!file)
+        return;
+    count = 0;
+    while (count < 100 && file >> usernames[count] >> passwords[count] >> status[count])
+    { // you must load that values which you will use otherwise it will not work
+        count++;
+    }
+    file.close();
+}
 
 int main()
 {
+    // ofstream file("users.txt", ios::trunc);
+    // file.close();
+    loadmenu();
+
+    starthistory();
     timenow();
+    loadusers();
     int choice;
     do
     {
