@@ -208,7 +208,7 @@ void attendencepage()
         
         cout << "date: " << lastdate << " " << "actoin: " << lastaction << "\n";
 
-        if (lastaction == " checked in ")
+        if (lastaction.find("in") != string::npos)
         {
             cout << "1. checkout\n";
             cout << "2. exit\n";
@@ -244,6 +244,7 @@ void attendencepage()
                 cout << "invalid choise\n";
             }
         }
+       
     } while (choise != 2);
 }
 // 8:- time now func used in attendancepage
@@ -257,28 +258,24 @@ string timenow()
 }
 
 // 9:- getlast attendence code used in attendance page
-bool getlastattendence(string &lastdate, string &lastaction)
-{
-
+bool getlastattendence(string &lastdate , string &lastaction){
+    
     ifstream file("attendence.txt");
-    string line;
+       string line;
     bool found = false;
-    while (getline(file, line))
-    {
-        size_t p1 = line.find('|');
-        size_t p2 = line.find('|', p1 + 1);
-        if (p1 == string::npos || p2 == string::npos)
-            continue;
-        string username = line.substr(0, p1);
-        string date = line.substr(p1 + 1, p2 - p1 - 1);
-        string action = line.substr(p2 + 1);
-        if (username == usernames[loginindex])
-        {
+    while(getline(file, line)){
+      stringstream ss(line);
+      string username,date,action;
+      getline(ss , username ,'|');
+      getline(ss , date ,'|');
+      getline(ss , action ,'|');
+       if(username == usernames[loginindex]){
             lastdate = date;
             lastaction = action;
             found = true;
         }
     }
+
     file.close();
     return found;
 }
@@ -424,26 +421,26 @@ void viewpendingstudents()
 }
 
 // ================= BILL =================
-const string monthnames[12] = {"January","February","March","April","May","June",
-    "July","August","September","October","November","December"};
+const string monthnames[12] = {"Jan","Feb","Mar","Apr","May","Jun",
+    "Jul","Aug","Sep","Oct","Nov","Dec"};
 
 // reads one line of attendence.txt  ->  username|Thu Nov 26 05:54:00 2026| checked in
 bool readrecord(string line, string &username, int &day, int &month, int &year){
-    size_t p1 = line.find('|');
-    size_t p2 = line.find('|', p1 + 1);
-    if(p1 == string::npos || p2 == string::npos) return false;
-
-    username = line.substr(0, p1);
+    stringstream ss(line);
+    string  date, action;
+    getline(ss, username, '|');
+    getline(ss, date, '|');
+    getline(ss, action, '|');
 
     string weekday, mon, clocktime;
-    istringstream date(line.substr(p1 + 1, p2 - p1 - 1));
-    if(!(date >> weekday >> mon >> day >> clocktime >> year)) return false;
+    stringstream datestream(date);
+    if(!(datestream >> weekday >> mon >> day >> clocktime >> year)) return false;
 
     for(char &c : mon) c = tolower(c);   // jan, JAN and Jan all become Jan
     mon[0] = toupper(mon[0]);
 
     for(month = 0; month < 12; month++){
-        if(monthnames[month].substr(0, 3) == mon) return true;
+        if(monthnames[month] == mon) return true;
     }
     return false;
 }
@@ -899,7 +896,7 @@ int main()
         cout << "3. admin login\n";
         cout << "4. Exit\n";
         cout << "Enter your choice: ";
-        choice = readnum(1, 5);
+        choice = readnum(1, 4);
 
         switch (choice)
         {
