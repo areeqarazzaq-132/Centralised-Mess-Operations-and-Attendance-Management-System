@@ -169,11 +169,7 @@ void checkin()
 {
     // string todaydate = timenow();
     ofstream file("attendence.txt", ios::app);
-    if (!file)
-    {
-        cout << "file opening failed!\n";
-        return;
-    }
+  
     string now = timenow();
     file << usernames[loginindex] << "|" << now << "| checked in \n";
     file.close();
@@ -184,11 +180,7 @@ void checkin()
 void checkout()
 {
     ofstream file("attendence.txt", ios::app);
-    if (!file)
-    {
-        cout << "file opening failed!\n";
-        return;
-    }
+  
     string now = timenow();
     file << usernames[loginindex] << "|" << now << "| checked out \n";
     file.close();
@@ -648,11 +640,7 @@ void loadmenu()
 void recordprices(int startdate)
 {
     ofstream file("pricehistory.txt", ios::app);
-    if (!file)
-    {
-        cout << "file opening failed!\n";
-        return;
-    }
+  
     for (int d = 0; d < 7; d++)
     {
         for (int m = 0; m < 3; m++)
@@ -673,11 +661,7 @@ void starthistory()
 void savemenu()
 {
     ofstream file("menu.txt");
-    if (!file)
-    {
-        cout << "file opening failed!\n";
-        return;
-    }
+   
     for (int d = 0; d < 7; d++)
     {
         for (int m = 0; m < 3; m++)
